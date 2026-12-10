@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>噓～害羞動物園</title>
+<meta name="theme-color" content="#1f3b2d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="害羞動物園">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 首頁 -->
+<section id="home" class="screen show">
+  <div class="home-in">
+    <p class="kicker">噓～</p>
+    <h1>害羞動物園</h1>
+    <p class="lead">保持小小聲，害羞的動物就會一隻一隻跑出來。<br>太大聲的話，牠們會嚇跑喔！</p>
+    <div class="scenes" id="scenePick"></div>
+    <button class="big" id="startBtn">開始</button>
+    <div class="row">
+      <button class="ghost" id="bookBtn">動物圖鑑</button>
+    </div>
+    <p class="note">聲音只在這支手機上計算「多大聲」，不會錄音，也不會上傳到任何地方。</p>
+  </div>
+</section>
+
+<!-- 遊戲 -->
+<section id="game" class="screen">
+  <div class="stage" id="stage">
+    <div class="bg" id="bg"></div>
+    <div class="bubbles" id="bubbles"></div>
+    <div class="animals" id="animals"></div>
+    <div class="cloud" id="cloud"><div class="cloud-msg"><span class="big-emoji">🙉</span><b>噓～太大聲了</b><span>動物們嚇到了，小聲一點牠們才會回來</span></div></div>
+  </div>
+
+  <header class="hud">
+    <div class="meter" id="meter" aria-label="音量">
+      <div class="fill" id="fill"></div>
+      <div class="goal" id="goalLine"></div>
+      <span class="face" id="face">😊</span>
+    </div>
+    <button class="gear" id="gear" aria-label="家長設定（長按）">
+      <svg viewBox="0 0 36 36" class="ring"><circle cx="18" cy="18" r="16" id="ringC"/></svg>
+      <span>⚙︎</span>
+    </button>
+  </header>
+
+  <footer class="foot">
+    <div class="next">
+      <span class="paw">🐾</span>
+      <div class="bar"><div id="nextFill"></div></div>
+    </div>
+    <div class="count">看到 <b id="todayN">0</b> 隻</div>
+  </footer>
+  <div class="toast" id="toast"></div>
+</section>
+
+<!-- 圖鑑 -->
+<section id="book" class="screen">
+  <div class="book-in">
+    <div class="book-top">
+      <h2>動物圖鑑</h2>
+      <button class="ghost small" id="bookClose">返回</button>
+    </div>
+    <div class="tabs" id="bookTabs"></div>
+    <p class="book-sum" id="bookSum"></p>
+    <div class="grid" id="bookGrid"></div>
+  </div>
+</section>
+
+<!-- 家長設定 -->
+<div class="sheet" id="parent" hidden>
+  <div class="sheet-in">
+    <div class="sheet-top"><h2>家長設定</h2><button class="ghost small" id="parentClose">繼續玩</button></div>
+
+    <h3>多大聲算「太大聲」</h3>
+    <p class="hint">綠線就是界線。先讓大家像平常一樣，看看指針跳到哪裡，再決定。</p>
+    <div class="meter big-meter" id="pMeter"><div class="fill" id="pFill"></div><div class="goal" id="pGoal"></div></div>
+    <input type="range" id="goal" min="5" max="95" step="1" aria-label="音量界線">
+    <div class="scale"><span>很安靜</span><span>悄悄話</span><span>小聲說話</span><span>熱鬧</span></div>
+    <button class="ghost" id="calBtn">自動校正（安靜 5 秒）</button>
+    <p class="hint">在餐廳、車上這種本來就有背景聲的地方，建議每次開始前按一次「自動校正」。</p>
+
+    <h3>動物出現速度</h3>
+    <div class="seg" id="paceSeg">
+      <button data-v="relaxed">慢慢來<small>約 1 分鐘</small></button>
+      <button data-v="normal">普通<small>約 30 秒</small></button>
+      <button data-v="lively">快一點<small>約 15 秒</small></button>
+    </div>
+
+    <h3>太大聲的時候</h3>
+    <div class="seg" id="modeSeg">
+      <button data-v="run">動物會逃跑<small>每 3 秒跑掉一隻</small></button>
+      <button data-v="pause">只是暫停<small>動物留著不動</small></button>
+    </div>
+
+    <h3>其他</h3>
+    <label class="check"><input type="checkbox" id="wake"> 玩的時候螢幕不要自動變暗</label>
+
+    <div class="row wrap">
+      <button class="ghost" id="toBook">看圖鑑</button>
+      <button class="ghost" id="toHome">結束，回首頁</button>
+    </div>
+    <button class="link danger" id="resetBook">清除圖鑑紀錄</button>
+  </div>
+</div>
+
+<!-- 校正 / 訊息 -->
+<div class="sheet center" id="msg" hidden>
+  <div class="msg-in">
+    <div class="big-emoji" id="msgIcon">🤫</div>
+    <h2 id="msgTitle"></h2>
+    <p id="msgText"></p>
+    <button class="big" id="msgBtn">好</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

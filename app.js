@@ -1,0 +1,454 @@
+'use strict';
+{
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+
+/* ---------------- 資料 ---------------- */
+// r: 1 常見 / 2 少見 / 3 稀有
+const SCENES = {
+  savanna: {
+    name: '草原', icon: '🦒', swim: false,
+    slots: [[18,60,.7],[50,58,.65],[82,61,.7],[32,68,.85],[68,67,.85],[12,77,1],[46,76,1],[84,77,1],[28,88,1.2],[68,88,1.2]],
+    animals: [
+      ['zebra','🦓','斑馬',1],['giraffe','🦒','長頸鹿',1],['buffalo','🐃','水牛',1],['boar','🐗','疣豬',1],
+      ['flamingo','🦩','紅鶴',2],['hippo','🦛','河馬',2],['rhino','🦏','犀牛',2],['baboon','🐒','狒狒',2],
+      ['elephant','🐘','大象',3],['lion','🦁','獅子',3],['leopard','🐆','花豹',3]
+    ]
+  },
+  ocean: {
+    name: '海底', icon: '🐠', swim: true,
+    slots: [[25,28,.8],[72,24,.8],[50,38,.9],[16,46,.9],[80,47,.9],[38,56,1],[66,60,1],[18,72,1.1],[50,78,1.1],[82,80,1.1]],
+    animals: [
+      ['tropical','🐠','熱帶魚',1],['fish','🐟','小魚',1],['crab','🦀','螃蟹',1],['puffer','🐡','河豚',1],
+      ['octopus','🐙','章魚',2],['squid','🦑','魷魚',2],['turtle','🐢','海龜',2],['lobster','🦞','龍蝦',2],
+      ['dolphin','🐬','海豚',3],['shark','🦈','鯊魚',3],['whale','🐋','鯨魚',3]
+    ]
+  },
+  forest: {
+    name: '森林', icon: '🦊', swim: false,
+    slots: [[22,62,.7],[58,60,.65],[86,63,.7],[38,69,.85],[74,70,.85],[12,78,1],[50,78,1],[86,80,1],[30,89,1.2],[70,89,1.2]],
+    animals: [
+      ['rabbit','🐇','兔子',1],['squirrel','🐿️','松鼠',1],['hedgehog','🦔','刺蝟',1],['chick','🐥','小雞',1],
+      ['fox','🦊','狐狸',2],['owl','🦉','貓頭鷹',2],['deer','🦌','鹿',2],['badger','🦡','獾',2],
+      ['beaver','🦫','河狸',3],['bear','🐻','熊',3],['wolf','🐺','狼',3]
+    ]
+  }
+};
+const WEIGHT = {1: 6, 2: 3, 3: 1};
+const PACE = {relaxed: 60, normal: 30, lively: 15};
+const STARS = {1: '★', 2: '★★', 3: '★★★'};
+const RLABEL = {1: '常見', 2: '少見', 3: '稀有'};
+
+const BG = {
+savanna: `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe1a3"/><stop offset=".5" stop-color="#ffb66e"/><stop offset=".62" stop-color="#f39654"/></linearGradient>
+<linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7bd6a"/><stop offset="1" stop-color="#c99446"/></linearGradient></defs>
+<rect width="400" height="800" fill="url(#gs)"/>
+<circle cx="300" cy="300" r="78" fill="#fff3cf" opacity=".85"/>
+<path d="M0 455 Q90 405 190 440 T400 425 V800 H0Z" fill="#cf9a5b" opacity=".7"/>
+<path d="M0 480 Q130 450 250 478 T400 470 V800 H0Z" fill="url(#gg)"/>
+<path d="M286 478 q4 -60 -8 -88 M282 420 q20 -16 40 -14 M276 410 q-18 -12 -36 -8" stroke="#5b3d23" stroke-width="7" fill="none" stroke-linecap="round"/>
+<ellipse cx="282" cy="388" rx="72" ry="16" fill="#5f6d2f"/><ellipse cx="300" cy="378" rx="46" ry="12" fill="#6f7f37"/>
+<g fill="#a87a37" opacity=".55"><path d="M30 600 l6 -22 l5 22 l6 -16 l4 16z"/><path d="M330 560 l6 -20 l5 20 l6 -14 l4 14z"/><path d="M160 700 l6 -24 l5 24 l6 -18 l4 18z"/><path d="M360 740 l6 -22 l5 22 l6 -16 l4 16z"/></g>
+<ellipse cx="60" cy="520" rx="44" ry="18" fill="#8c8a3e"/><ellipse cx="370" cy="530" rx="38" ry="15" fill="#8c8a3e"/>
+</svg>`,
+ocean: `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd6e8"/><stop offset=".45" stop-color="#2a86b8"/><stop offset="1" stop-color="#0f4a7a"/></linearGradient></defs>
+<rect width="400" height="800" fill="url(#go)"/>
+<g fill="#fff" opacity=".08"><path d="M60 0 L120 0 L40 700 L0 700Z"/><path d="M200 0 L240 0 L210 650 L150 650Z"/><path d="M320 0 L370 0 L400 500 L340 600Z"/></g>
+<path d="M0 700 Q100 670 200 690 T400 680 V800 H0Z" fill="#e8cf91"/>
+<path d="M0 730 Q120 710 240 728 T400 722 V800 H0Z" fill="#d9ba74"/>
+<ellipse cx="70" cy="700" rx="46" ry="26" fill="#5a6f86"/><ellipse cx="340" cy="694" rx="36" ry="22" fill="#4d6178"/>
+<g fill="none" stroke-linecap="round" stroke-width="9"><path d="M120 712 q-18 -40 0 -80 q18 -40 0 -90" stroke="#2f8f5b"/><path d="M140 714 q16 -36 0 -70 q-14 -30 4 -60" stroke="#3aa36a"/><path d="M300 700 q-16 -50 4 -100 q16 -40 -4 -80" stroke="#2f8f5b"/><path d="M372 712 q14 -30 -2 -60" stroke="#3aa36a"/></g>
+<g fill="#f07c6b"><circle cx="230" cy="705" r="9"/><circle cx="244" cy="698" r="7"/><circle cx="252" cy="710" r="8"/></g>
+</svg>`,
+forest: `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4f5d8"/><stop offset=".6" stop-color="#b6e0a8"/></linearGradient>
+<linearGradient id="gfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86c467"/><stop offset="1" stop-color="#5b9a45"/></linearGradient></defs>
+<rect width="400" height="800" fill="url(#gf)"/>
+<g fill="#8fc49a"><path d="M10 480 L50 330 L90 480Z"/><path d="M110 470 L160 300 L210 470Z"/><path d="M230 480 L270 340 L310 480Z"/><path d="M320 470 L370 310 L420 470Z"/></g>
+<path d="M0 490 Q120 460 220 485 T400 478 V800 H0Z" fill="url(#gfg)"/>
+<rect x="-4" y="360" width="22" height="150" fill="#6b4a2f"/><path d="M-50 420 L8 200 L66 420Z" fill="#2f6b46"/><path d="M-40 340 L8 150 L56 340Z" fill="#3a7d52"/>
+<rect x="374" y="370" width="22" height="140" fill="#6b4a2f"/><path d="M330 430 L385 210 L440 430Z" fill="#2f6b46"/><path d="M340 350 L385 160 L430 350Z" fill="#3a7d52"/>
+<g fill="#4f8f3c"><circle cx="110" cy="530" r="26"/><circle cx="138" cy="522" r="30"/><circle cx="166" cy="532" r="22"/><circle cx="272" cy="540" r="24"/><circle cx="298" cy="532" r="28"/></g>
+<g><rect x="196" y="742" width="8" height="14" fill="#f3e6cc"/><ellipse cx="200" cy="742" rx="14" ry="9" fill="#d9483b"/><circle cx="196" cy="740" r="2" fill="#fff"/><circle cx="204" cy="738" r="1.6" fill="#fff"/></g>
+<g><rect x="356" y="640" width="6" height="11" fill="#f3e6cc"/><ellipse cx="359" cy="640" rx="11" ry="7" fill="#d9483b"/></g>
+</svg>`
+};
+
+/* ---------------- 儲存（只存在這支手機的瀏覽器） ---------------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('shyzoo_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('shyzoo_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const DEF = {goal: 45, pace: 'normal', mode: 'run', scene: 'savanna', wake: true};
+const S = Object.assign({}, DEF, store.get('settings', {}));
+if (!SCENES[S.scene]) S.scene = 'savanna';
+if (!PACE[S.pace]) S.pace = 'normal';
+if (S.mode !== 'run' && S.mode !== 'pause') S.mode = 'run';
+S.goal = clamp(Number(S.goal) || 45, 5, 95);
+const saveS = () => store.set('settings', S);
+let coll = store.get('coll', {});
+if (typeof coll !== 'object' || !coll) coll = {};
+const saveColl = () => store.set('coll', coll);
+const seenCount = id => Object.keys(coll[id] || {}).length;
+
+/* ---------------- 畫面切換 ---------------- */
+function show(id) {
+  for (const s of document.querySelectorAll('.screen')) s.classList.toggle('show', s.id === id);
+}
+
+/* ---------------- 首頁 ---------------- */
+function renderHome() {
+  const box = $('#scenePick');
+  box.textContent = '';
+  for (const [id, sc] of Object.entries(SCENES)) {
+    const b = document.createElement('button');
+    b.className = 'scene-card';
+    b.setAttribute('aria-pressed', String(S.scene === id));
+    const e = document.createElement('span'); e.className = 'e'; e.textContent = sc.icon;
+    const n = document.createElement('b'); n.textContent = sc.name;
+    const c = document.createElement('small'); c.textContent = `${seenCount(id)} / ${sc.animals.length}`;
+    b.append(e, n, c);
+    b.onclick = () => { S.scene = id; saveS(); renderHome(); };
+    box.append(b);
+  }
+}
+
+/* ---------------- 麥克風 ---------------- */
+let ctx = null, an = null, buf = null, stream = null;
+async function startMic() {
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    const e = new Error('insecure'); e.name = 'Insecure'; throw e;
+  }
+  stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+  const AC = window.AudioContext || window.webkitAudioContext;
+  ctx = new AC();
+  if (ctx.state === 'suspended') await ctx.resume();
+  const src = ctx.createMediaStreamSource(stream);
+  an = ctx.createAnalyser();
+  an.fftSize = 1024;
+  src.connect(an);
+  buf = new Uint8Array(an.fftSize);
+}
+function stopMic() {
+  if (stream) for (const t of stream.getTracks()) t.stop();
+  if (ctx) ctx.close().catch(() => {});
+  stream = ctx = an = buf = null;
+}
+// 0–100 的音量分數（約 -75 dBFS 到 -10 dBFS）
+function readLevel() {
+  if (!an) return 0;
+  an.getByteTimeDomainData(buf);
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+  const db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-6);
+  return clamp((db + 75) / 65 * 100, 0, 100);
+}
+
+/* ---------------- 螢幕常亮 ---------------- */
+let wakeLock = null;
+async function lockScreen() {
+  if (!S.wake || !('wakeLock' in navigator) || wakeLock) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch (e) {}
+}
+function unlockScreen() { if (wakeLock) wakeLock.release().catch(() => {}); wakeLock = null; }
+
+/* ---------------- 遊戲狀態 ---------------- */
+let running = false, timer = 0, last = 0;
+let level = 0, loudScore = 0, isLoud = false;
+let calm = 0, nextIn = 10, fleeT = 0, today = 0;
+let onStage = []; // {el, slot, id}
+let calibrating = null;
+
+function nextInterval() { return PACE[S.pace] * rand(.7, 1.3); }
+
+async function startGame() {
+  try {
+    await startMic();
+  } catch (e) {
+    stopMic();
+    micError(e);
+    return;
+  }
+  const sc = SCENES[S.scene];
+  $('#bg').innerHTML = BG[S.scene]; // 固定的內建圖，不含外部資料
+  const bub = $('#bubbles'); bub.textContent = '';
+  if (sc.swim) for (let i = 0; i < 9; i++) {
+    const s = document.createElement('span');
+    s.style.left = rand(3, 95) + '%';
+    s.style.animationDuration = rand(7, 14) + 's';
+    s.style.animationDelay = (-rand(0, 14)) + 's';
+    const z = rand(6, 16); s.style.width = s.style.height = z + 'px';
+    bub.append(s);
+  }
+  $('#animals').textContent = '';
+  onStage = []; today = 0; $('#todayN').textContent = '0';
+  level = 0; loudScore = 0; calm = 0; fleeT = 0; nextIn = rand(8, 14);
+  setLoud(false);
+  $('#stage').classList.remove('nervous');
+  $('#stage').classList.toggle('pause', S.mode === 'pause');
+  updateGoalLines();
+  show('game');
+  running = true;
+  last = performance.now();
+  clearInterval(timer);
+  timer = setInterval(tick, 100);
+  lockScreen();
+}
+
+function endGame() {
+  running = false;
+  clearInterval(timer);
+  stopMic();
+  unlockScreen();
+  closeParent();
+  renderHome();
+  show('home');
+}
+
+function tick() {
+  const now = performance.now();
+  const dt = Math.min(.5, (now - last) / 1000);
+  last = now;
+  const L = readLevel();
+  level += (L - level) * (L > level ? .6 : .2);
+  drawMeters();
+
+  if (calibrating) { calibrating.samples.push(L); return; }
+  if (!$('#parent').hidden) return; // 家長在調設定時先暫停
+
+  const over = level - S.goal;
+  if (over > 15) loudScore += dt;            // 很大聲：約 1 秒就算
+  else if (over > 0) loudScore += dt / 4;    // 稍微超過：要持續約 4 秒
+  else loudScore -= dt / 2.5;                // 安靜下來：約 2～3 秒恢復
+  loudScore = clamp(loudScore, 0, 1.3);      // 短暫的敲碰聲不會累積到 1
+
+  $('#stage').classList.toggle('nervous', !isLoud && loudScore > .35 && onStage.length > 0);
+  if (!isLoud && loudScore >= 1) setLoud(true);
+  else if (isLoud && loudScore <= .2) setLoud(false);
+
+  if (!isLoud) {
+    calm += dt;
+    if (calm >= nextIn) { calm = 0; nextIn = nextInterval(); spawn(); }
+  } else if (S.mode === 'run') {
+    fleeT += dt;
+    if (fleeT >= 3) { fleeT = 0; fleeOne(); }
+  }
+  $('#nextFill').style.width = (clamp(calm / nextIn, 0, 1) * 100).toFixed(1) + '%';
+}
+
+function setLoud(v) {
+  isLoud = v;
+  $('#stage').classList.toggle('loud', v);
+  if (v) { fleeT = 2; $('#stage').classList.remove('nervous'); }
+}
+
+function drawMeters() {
+  const pct = level.toFixed(1) + '%';
+  const col = level > S.goal ? 'var(--bad)' : level > S.goal - 8 ? 'var(--warn)' : 'var(--ok)';
+  for (const id of ['#fill', '#pFill']) { const f = $(id); f.style.width = pct; f.style.backgroundColor = col; }
+  $('#face').textContent = isLoud ? '🙉' : level > S.goal - 8 ? '😮' : '😊';
+}
+function updateGoalLines() {
+  $('#goalLine').style.left = S.goal + '%';
+  $('#pGoal').style.left = S.goal + '%';
+}
+
+/* ---------------- 動物 ---------------- */
+function pickAnimal(sc) {
+  const here = new Set(onStage.map(a => a.id));
+  let pool = sc.animals.filter(a => !here.has(a[0]));
+  if (!pool.length) pool = sc.animals;
+  const total = pool.reduce((t, a) => t + WEIGHT[a[3]], 0);
+  let r = Math.random() * total;
+  for (const a of pool) { r -= WEIGHT[a[3]]; if (r <= 0) return a; }
+  return pool[pool.length - 1];
+}
+
+function spawn() {
+  const sc = SCENES[S.scene];
+  let free = sc.slots.map((s, i) => i).filter(i => !onStage.some(a => a.slot === i));
+  if (!free.length) { // 滿了：最早來的那隻開心地離開，讓位給新朋友
+    const old = onStage.shift();
+    old.el.classList.add('leave');
+    setTimeout(() => old.el.remove(), 1300);
+    free = [old.slot];
+  }
+  const slot = free[Math.floor(Math.random() * free.length)];
+  const [x, y, sz] = sc.slots[slot];
+  const a = pickAnimal(sc);
+
+  const el = document.createElement('div');
+  el.className = 'animal' + (sc.swim ? ' swim' : '');
+  el.style.left = x + '%';
+  el.style.top = y + '%';
+  el.style.fontSize = `calc(${(sz * 15).toFixed(1)}vmin)`;
+  el.style.zIndex = String(Math.round(y));
+  const body = document.createElement('span'); body.className = 'body'; body.textContent = a[1];
+  if (Math.random() < .4 && !sc.swim) body.style.scale = '-1 1';
+  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = a[2];
+  el.append(body, tag);
+  $('#animals').append(el);
+  setTimeout(() => tag.remove(), 3500);
+  onStage.push({el, slot, id: a[0]});
+
+  today++; $('#todayN').textContent = String(today);
+  const book = coll[S.scene] || (coll[S.scene] = {});
+  const isNew = !book[a[0]];
+  book[a[0]] = (book[a[0]] || 0) + 1;
+  saveColl();
+  if (isNew) toast(`新朋友！${a[2]} ${a[3] === 3 ? '（稀有！）' : ''}`);
+  else if (a[3] === 3) toast(`哇，是稀有的${a[2]}！`);
+}
+
+function fleeOne() {
+  if (!onStage.length) return;
+  const i = Math.floor(Math.random() * onStage.length);
+  const [a] = onStage.splice(i, 1);
+  a.el.classList.add('flee');
+  setTimeout(() => a.el.remove(), 1150);
+}
+
+let toastT = 0;
+function toast(t) {
+  const el = $('#toast');
+  el.textContent = t;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ---------------- 家長設定（長按齒輪） ---------------- */
+let holdT = 0;
+const gear = $('#gear');
+const holdStart = e => { e.preventDefault(); gear.classList.add('hold'); holdT = setTimeout(() => { gear.classList.remove('hold'); openParent(); }, 1200); };
+const holdEnd = () => { clearTimeout(holdT); gear.classList.remove('hold'); };
+gear.addEventListener('pointerdown', holdStart);
+gear.addEventListener('pointerup', holdEnd);
+gear.addEventListener('pointerleave', holdEnd);
+gear.addEventListener('pointercancel', holdEnd);
+gear.addEventListener('contextmenu', e => e.preventDefault());
+gear.addEventListener('click', e => {
+  if (!$('#parent').hidden) return;
+  if (e.detail === 0) openParent(); else toast('請爸爸媽媽長按 ⚙︎');
+});
+
+function segInit(sel, key, after) {
+  const box = $(sel);
+  const paint = () => { for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === S[key])); };
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S[key] = b.dataset.v; saveS(); paint(); if (after) after();
+  });
+  paint();
+}
+segInit('#paceSeg', 'pace', () => { nextIn = Math.min(nextIn, nextInterval()); });
+segInit('#modeSeg', 'mode', () => $('#stage').classList.toggle('pause', S.mode === 'pause'));
+
+const goal = $('#goal');
+goal.value = S.goal;
+goal.addEventListener('input', () => { S.goal = Number(goal.value); saveS(); updateGoalLines(); });
+const wake = $('#wake');
+wake.checked = !!S.wake;
+wake.addEventListener('change', () => { S.wake = wake.checked; saveS(); if (S.wake && running) lockScreen(); else unlockScreen(); });
+
+function openParent() { goal.value = S.goal; updateGoalLines(); $('#parent').hidden = false; }
+function closeParent() { $('#parent').hidden = true; resetArm = false; $('#resetBook').textContent = '清除圖鑑紀錄'; last = performance.now(); }
+$('#parentClose').onclick = closeParent;
+$('#toHome').onclick = endGame;
+$('#toBook').onclick = () => { endGame(); openBook(); };
+
+let resetArm = false;
+$('#resetBook').onclick = () => {
+  if (!resetArm) { resetArm = true; $('#resetBook').textContent = '確定要清除嗎？再按一次'; return; }
+  coll = {}; saveColl(); resetArm = false; $('#resetBook').textContent = '已清除'; renderHome();
+};
+
+$('#calBtn').onclick = () => {
+  if (!running || calibrating) return;
+  calibrating = {samples: []};
+  let n = 5;
+  msg('🤫', '請保持平常的樣子', `${n}`, null);
+  const iv = setInterval(() => {
+    n--;
+    if (n > 0) { $('#msgText').textContent = String(n); return; }
+    clearInterval(iv);
+    const s = calibrating.samples.slice().sort((a, b) => a - b);
+    calibrating = null;
+    if (!s.length) { closeMsg(); return; }
+    const p90 = s[Math.floor(s.length * .9)];
+    S.goal = Math.round(clamp(p90 + 14, 15, 92)); saveS();
+    goal.value = S.goal; updateGoalLines();
+    msg('👍', '校正好了', '界線已經設在比現在的環境聲再大一點的位置。\n覺得太嚴格或太寬鬆，可以再拉動滑桿微調。', '好');
+  }, 1000);
+};
+
+/* ---------------- 訊息框 ---------------- */
+function msg(icon, title, text, btn) {
+  $('#msgIcon').textContent = icon;
+  $('#msgTitle').textContent = title;
+  $('#msgText').textContent = text;
+  const b = $('#msgBtn'); b.hidden = !btn; b.textContent = btn || '';
+  $('#msg').hidden = false;
+}
+function closeMsg() { $('#msg').hidden = true; }
+$('#msgBtn').onclick = closeMsg;
+
+function micError(e) {
+  if (e && e.name === 'Insecure') {
+    msg('🔒', '需要用 https 網址打開', '麥克風只能在安全連線（https）的網頁上使用。\n請用架好的網址開啟，或從主畫面上的圖示打開。', '知道了');
+  } else if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+    msg('🎤', '需要麥克風權限', 'iPhone：設定 → App →Safari → 麥克風 → 改成「詢問」或「允許」，再回來按開始。\n\nAndroid（Chrome）：點網址列左邊的圖示 → 權限 → 麥克風 → 允許。\n\n遊戲只用來量音量大小，不會錄音。', '知道了');
+  } else if (e && e.name === 'NotFoundError') {
+    msg('🎤', '找不到麥克風', '這台裝置好像沒有可用的麥克風。', '知道了');
+  } else {
+    msg('😵', '麥克風打不開', '可能有別的 App 正在用麥克風（例如通話中）。關掉後再試一次。', '知道了');
+  }
+}
+
+/* ---------------- 圖鑑 ---------------- */
+let bookScene = S.scene;
+function openBook() { bookScene = S.scene; renderBook(); show('book'); }
+function renderBook() {
+  const tabs = $('#bookTabs'); tabs.textContent = '';
+  for (const [id, sc] of Object.entries(SCENES)) {
+    const b = document.createElement('button');
+    b.textContent = `${sc.icon} ${sc.name}`;
+    b.setAttribute('aria-pressed', String(id === bookScene));
+    b.onclick = () => { bookScene = id; renderBook(); };
+    tabs.append(b);
+  }
+  const sc = SCENES[bookScene], book = coll[bookScene] || {};
+  $('#bookSum').textContent = `找到 ${seenCount(bookScene)} / ${sc.animals.length} 種。★ 越多越難遇到。`;
+  const g = $('#bookGrid'); g.textContent = '';
+  for (const [id, e, name, r] of sc.animals) {
+    const seen = !!book[id];
+    const c = document.createElement('div'); c.className = 'cell' + (seen ? '' : ' unseen');
+    const ee = document.createElement('div'); ee.className = 'e'; ee.textContent = e;
+    const nb = document.createElement('b'); nb.textContent = seen ? name : '？？？';
+    const st = document.createElement('div'); st.className = 'stars'; st.textContent = STARS[r]; st.title = RLABEL[r];
+    const sm = document.createElement('small'); sm.textContent = seen ? `見過 ${book[id]} 次` : '還沒遇到';
+    c.append(ee, nb, st, sm);
+    g.append(c);
+  }
+}
+$('#bookBtn').onclick = openBook;
+$('#bookClose').onclick = () => { renderHome(); show('home'); };
+
+/* ---------------- 其他 ---------------- */
+$('#startBtn').onclick = startGame;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && running) {
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    last = performance.now();
+    lockScreen();
+  }
+});
+
+renderHome();
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+}
