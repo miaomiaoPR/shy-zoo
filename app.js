@@ -7,33 +7,33 @@ const DEMO = document.documentElement.dataset.demo === '1'; // 試玩版：用�
 let simLevel = 20, simHold = false;
 
 /* ---------------- 資料 ---------------- */
-// r: 1 常見 / 2 少見 / 3 稀有
+// [id, 表情符號, 名字, 稀有度(1 常見/2 少見/3 稀有), 's'=只在海底沙地, 相對大小(大象、鯨魚大；小雞、螃蟹小)]
 const SCENES = {
   savanna: {
     name: '草原', icon: '🦒', swim: false,
     slots: [[22,66,.72],[50,65,.7],[78,67,.72],[34,73,.86],[66,73,.86],[18,81,1],[50,81,1],[82,82,1],[30,89,1.15],[68,89,1.15]],
     animals: [
-      ['zebra','🦓','斑馬',1],['giraffe','🦒','長頸鹿',1],['buffalo','🐃','水牛',1],['boar','🐗','疣豬',1],
-      ['flamingo','🦩','紅鶴',2],['hippo','🦛','河馬',2],['rhino','🦏','犀牛',2],['baboon','🐒','狒狒',2],
-      ['elephant','🐘','大象',3],['lion','🦁','獅子',3],['leopard','🐆','花豹',3]
+      ['zebra','🦓','斑馬',1,'',1.15],['giraffe','🦒','長頸鹿',1,'',1.6],['buffalo','🐃','水牛',1,'',1.2],['boar','🐗','疣豬',1,'',0.75],
+      ['flamingo','🦩','紅鶴',2,'',0.8],['hippo','🦛','河馬',2,'',1.3],['rhino','🦏','犀牛',2,'',1.35],['baboon','🐒','狒狒',2,'',0.7],
+      ['elephant','🐘','大象',3,'',1.75],['lion','🦁','獅子',3,'',1.1],['leopard','🐆','花豹',3,'',0.95]
     ]
   },
   ocean: {
     name: '海底', icon: '🐠', swim: true,
     slots: [[28,34,.8],[72,32,.8],[50,44,.9],[20,54,.9],[80,55,.9],[38,66,1],[66,70,1],[22,90,.95,'s'],[52,91,1,'s'],[80,90,.95,'s']],
     animals: [
-      ['tropical','🐠','熱帶魚',1],['fish','🐟','小魚',1],['crab','🦀','螃蟹',1,'s'],['puffer','🐡','河豚',1],
-      ['octopus','🐙','章魚',2],['squid','🦑','魷魚',2],['turtle','🐢','海龜',2],['lobster','🦞','龍蝦',2,'s'],
-      ['dolphin','🐬','海豚',3],['shark','🦈','鯊魚',3],['whale','🐋','鯨魚',3]
+      ['tropical','🐠','熱帶魚',1,'',0.62],['fish','🐟','小魚',1,'',0.62],['crab','🦀','螃蟹',1,'s',0.6],['puffer','🐡','河豚',1,'',0.62],
+      ['octopus','🐙','章魚',2,'',0.8],['squid','🦑','魷魚',2,'',0.75],['turtle','🐢','海龜',2,'',0.95],['lobster','🦞','龍蝦',2,'s',0.66],
+      ['dolphin','🐬','海豚',3,'',1.3],['shark','🦈','鯊魚',3,'',1.5],['whale','🐋','鯨魚',3,'',1.9]
     ]
   },
   forest: {
     name: '森林', icon: '🦊', swim: false,
     slots: [[22,67,.72],[54,66,.7],[80,68,.72],[38,74,.86],[70,74,.86],[18,82,1],[50,81,1],[82,83,1],[30,89,1.15],[68,89,1.15]],
     animals: [
-      ['rabbit','🐇','兔子',1],['squirrel','🐿️','松鼠',1],['hedgehog','🦔','刺蝟',1],['chick','🐥','小雞',1],
-      ['fox','🦊','狐狸',2],['owl','🦉','貓頭鷹',2],['deer','🦌','鹿',2],['badger','🦡','獾',2],
-      ['beaver','🦫','河狸',3],['bear','🐻','熊',3],['wolf','🐺','狼',3]
+      ['rabbit','🐇','兔子',1,'',0.6],['squirrel','🐿️','松鼠',1,'',0.6],['hedgehog','🦔','刺蝟',1,'',0.6],['chick','🐥','小雞',1,'',0.58],
+      ['fox','🦊','狐狸',2,'',0.78],['owl','🦉','貓頭鷹',2,'',0.62],['deer','🦌','鹿',2,'',1.25],['badger','🦡','獾',2,'',0.72],
+      ['beaver','🦫','河狸',3,'',0.72],['bear','🐻','熊',3,'',1.4],['wolf','🐺','狼',3,'',1.0]
     ]
   }
 };
@@ -166,7 +166,9 @@ function fitWorld() {
   world.style.width = w + 'px';
   world.style.height = (w * 2) + 'px';
   world.style.setProperty('--u', (w / 100) + 'px');
+  edge = (w - W) / 2 / w * 100; // 左右被畫面裁掉的部分（％）
 }
+let edge = 0;
 window.addEventListener('resize', fitWorld);
 
 /* ---------------- 遊戲狀態 ---------------- */
@@ -318,7 +320,10 @@ function spawn() {
   // 選離其他動物最遠的位置，避免疊在一起
   cand.sort((i, j) => minDist(sc.slots[j][0], sc.slots[j][1]) - minDist(sc.slots[i][0], sc.slots[i][1]));
   const slot = cand[Math.random() < .7 ? 0 : Math.floor(Math.random() * cand.length)];
-  const [x, y, sz] = sc.slots[slot];
+  const [sx, y, slotSz] = sc.slots[slot];
+  const sz = slotSz * a[5];                 // 遠近 × 動物本身的大小
+  const half = sz * 7.5;                    // 動物寬度的一半（％）
+  const x = clamp(sx, edge + 4 + half, 96 - edge - half); // 大動物不要被畫面邊緣切掉
 
   const el = document.createElement('div');
   el.className = 'animal' + (sc.swim && !sand ? ' swim' : '');
@@ -329,7 +334,7 @@ function spawn() {
   dir.append(body);
   const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = a[2];
   el.append(dir, tag);
-  const rec = {el, dir, body, slot, id: a[0], x, y, sz, sand, swim: sc.swim && !sand, busy: false, right: false};
+  const rec = {el, dir, body, slot, id: a[0], x, y, sz, half, sand, swim: sc.swim && !sand, busy: false, right: false};
   place(rec, x, y, 0);
   face(rec, Math.random() < .4);
   $('#animals').append(el);
@@ -354,11 +359,11 @@ function wander() {
   let tx = 0, ty = a.y, tries = 0;
   do {
     const step = rand(6, 16) * (Math.random() < .5 ? -1 : 1);
-    tx = clamp(a.x + step, 15, 85);
+    tx = clamp(a.x + step, edge + 4 + a.half, 96 - edge - a.half);
     if (a.swim) ty = clamp(a.y + rand(-7, 7), 32, 76);
     tries++;
-  } while (minDist(tx, ty, a) < 11 && tries < 6);
-  if (minDist(tx, ty, a) < 11 || Math.abs(tx - a.x) < 3) return;
+  } while (minDist(tx, ty, a) < 7 + a.half && tries < 6);
+  if (minDist(tx, ty, a) < 7 + a.half || Math.abs(tx - a.x) < 3) return;
   const secs = Math.abs(tx - a.x) / (a.swim ? 4 : 5) / Math.max(.7, a.sz);
   face(a, tx > a.x);
   a.busy = true;

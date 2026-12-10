@@ -1,6 +1,6 @@
 'use strict';
 // 讓遊戲裝到手機後可以離線玩：只快取自己的檔案，不連任何外部網站
-const CACHE = 'shyzoo-v2';
+const CACHE = 'shyzoo-v3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
