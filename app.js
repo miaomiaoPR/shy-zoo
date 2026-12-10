@@ -3,6 +3,8 @@
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
+const DEMO = document.documentElement.dataset.demo === '1'; // 試玩版：用滑桿代替麥克風
+let simLevel = 20, simHold = false;
 
 /* ---------------- 資料 ---------------- */
 // r: 1 常見 / 2 少見 / 3 稀有
@@ -139,6 +141,7 @@ function stopMic() {
 }
 // 0–100 的音量分數（約 -75 dBFS 到 -10 dBFS）
 function readLevel() {
+  if (DEMO) return clamp((simHold ? 88 : simLevel) + rand(-3, 3), 0, 100);
   if (!an) return 0;
   an.getByteTimeDomainData(buf);
   let sum = 0;
@@ -166,7 +169,7 @@ function nextInterval() { return PACE[S.pace] * rand(.7, 1.3); }
 
 async function startGame() {
   try {
-    await startMic();
+    if (!DEMO) await startMic();
   } catch (e) {
     stopMic();
     micError(e);
@@ -447,8 +450,17 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+if (DEMO) {
+  const r = $('#simRange'), h = $('#simHold');
+  r.addEventListener('input', () => { simLevel = Number(r.value); });
+  const on = e => { e.preventDefault(); simHold = true; h.classList.add('on'); };
+  const off = () => { simHold = false; h.classList.remove('on'); };
+  h.addEventListener('pointerdown', on);
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) h.addEventListener(ev, off);
+  h.addEventListener('contextmenu', e => e.preventDefault());
+}
 renderHome();
-if ('serviceWorker' in navigator && window.isSecureContext) {
+if (!DEMO && 'serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 }
