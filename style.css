@@ -29,7 +29,7 @@ h1{margin:0 0 10px;font-size:46px;line-height:1.05;letter-spacing:.04em}
 .scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
 .scene-card{background:var(--cream);border-radius:22px;padding:14px 6px 10px;box-shadow:0 6px 0 rgba(31,59,45,.18);
   border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px}
-.scene-card .e{font-size:44px;line-height:1.1}
+.scene-card .e{font-size:52px;height:56px;display:flex;align-items:flex-end}
 .scene-card b{font-size:17px}
 .scene-card small{font-size:13px;opacity:.7}
 .scene-card[aria-pressed=true]{border-color:var(--ink);transform:translateY(-3px);box-shadow:0 9px 0 rgba(31,59,45,.25)}
@@ -47,13 +47,14 @@ h1{margin:0 0 10px;font-size:46px;line-height:1.05;letter-spacing:.04em}
 .bg,.bg svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .world{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:100vw;height:200vw;--u:1vw}
 .animals{position:absolute;inset:0;z-index:1}
-.animal{position:absolute;transform:translate(-50%,-90%);line-height:1;text-align:center;pointer-events:none}
+.animal{position:absolute;transform:translate(-50%,-98%);line-height:1;text-align:center;pointer-events:none}
 .animal .dir{display:block;transition:transform .3s ease}
+.animal img,.e img{display:block;margin:0 auto;-webkit-user-drag:none;pointer-events:none}
 .animal .body{display:block;animation:peek .9s cubic-bezier(.3,1.4,.5,1) both, bob 3.2s ease-in-out .9s infinite;transform-origin:50% 100%}
 .animal.swim .body{animation:peek .9s cubic-bezier(.3,1.4,.5,1) both, swim 4.5s ease-in-out .9s infinite}
 .animal.walking .body{animation:walk .42s ease-in-out infinite}
 .animal.gliding .body{animation:glide .9s ease-in-out infinite}
-.animal::after{content:"";position:absolute;left:18%;right:18%;bottom:6%;height:10%;border-radius:50%;background:rgba(40,25,10,.22);z-index:-1}
+.animal::after{content:"";position:absolute;left:15%;right:15%;bottom:-2%;height:8%;border-radius:50%;background:rgba(40,25,10,.22);z-index:-1}
 .animal.swim::after{display:none}
 .animal.flee::after,.animal.leave::after{opacity:0;transition:opacity .3s}
 .animal .tag{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;
@@ -115,7 +116,7 @@ h2{margin:0;font-size:30px;line-height:1.1}
 .book-sum{font-size:15px;opacity:.75;margin:4px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
 .cell{background:#fff;border-radius:18px;padding:10px 4px;text-align:center;box-shadow:0 3px 0 rgba(31,59,45,.1)}
-.cell .e{font-size:42px;line-height:1.15}
+.cell .e{font-size:50px;height:54px;display:flex;align-items:flex-end;justify-content:center}
 .cell.unseen .e{filter:brightness(0);opacity:.18}
 .cell b{display:block;font-size:15px}
 .cell small{display:block;font-size:13px;opacity:.7}

@@ -6,3 +6,7 @@
 - 聲音只在手機上計算音量大小，不錄音、不上傳。
 - 沒有外部連線、廣告或追蹤。
 - 家長設定：長按右上角齒輪。
+
+## 圖案授權
+
+動物圖案來自 Google 的 [Noto Emoji](https://github.com/googlefonts/noto-emoji)，以 Apache License 2.0 授權使用。

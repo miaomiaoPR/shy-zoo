@@ -10,33 +10,46 @@ let simLevel = 20, simHold = false;
 // [id, 表情符號, 名字, 稀有度(1 常見/2 少見/3 稀有), 's'=只在海底沙地, 相對大小(大象、鯨魚大；小雞、螃蟹小)]
 const SCENES = {
   savanna: {
-    name: '草原', icon: '🦒', swim: false,
+    name: '草原', icon: 'giraffe', swim: false,
     slots: [[22,66,.72],[50,65,.7],[78,67,.72],[34,73,.86],[66,73,.86],[18,81,1],[50,81,1],[82,82,1],[30,89,1.15],[68,89,1.15]],
     animals: [
-      ['zebra','🦓','斑馬',1,'',1.15],['giraffe','🦒','長頸鹿',1,'',1.6],['buffalo','🐃','水牛',1,'',1.2],['boar','🐗','疣豬',1,'',0.75],
-      ['flamingo','🦩','紅鶴',2,'',0.8],['hippo','🦛','河馬',2,'',1.3],['rhino','🦏','犀牛',2,'',1.35],['baboon','🐒','狒狒',2,'',0.7],
-      ['elephant','🐘','大象',3,'',1.75],['lion','🦁','獅子',3,'',1.1],['leopard','🐆','花豹',3,'',0.95]
+      ['giraffe','長頸鹿',1,'',1.7],['buffalo','水牛',1,'',1.2],['flamingo','紅鶴',1,'',.85],['monkey','猴子',1,'',.7],
+      ['hippo','河馬',2,'',1.3],['rhino','犀牛',2,'',1.35],['crocodile','鱷魚',2,'',1.0],['eagle','老鷹',2,'',.65],
+      ['elephant','大象',3,'',1.75],['leopard','花豹',3,'',1.0],['gorilla','大猩猩',3,'',1.1]
     ]
   },
   ocean: {
-    name: '海底', icon: '🐠', swim: true,
+    name: '海底', icon: 'tropical', swim: true,
     slots: [[28,34,.8],[72,32,.8],[50,44,.9],[20,54,.9],[80,55,.9],[38,66,1],[66,70,1],[22,90,.95,'s'],[52,91,1,'s'],[80,90,.95,'s']],
     animals: [
-      ['tropical','🐠','熱帶魚',1,'',0.62],['fish','🐟','小魚',1,'',0.62],['crab','🦀','螃蟹',1,'s',0.6],['puffer','🐡','河豚',1,'',0.62],
-      ['octopus','🐙','章魚',2,'',0.8],['squid','🦑','魷魚',2,'',0.75],['turtle','🐢','海龜',2,'',0.95],['lobster','🦞','龍蝦',2,'s',0.66],
-      ['dolphin','🐬','海豚',3,'',1.3],['shark','🦈','鯊魚',3,'',1.5],['whale','🐋','鯨魚',3,'',1.9]
+      ['tropical','熱帶魚',1,'',.62],['fish','小魚',1,'',.62],['puffer','河豚',1,'',.62],['crab','螃蟹',1,'s',.6],
+      ['jellyfish','水母',2,'',.7],['octopus','章魚',2,'',.8],['squid','魷魚',2,'',.75],['lobster','龍蝦',2,'s',.66],['turtle','海龜',2,'',.95],
+      ['dolphin','海豚',3,'',1.3],['shark','鯊魚',3,'',1.5],['whale','鯨魚',3,'',1.9]
     ]
   },
   forest: {
-    name: '森林', icon: '🦊', swim: false,
+    name: '森林', icon: 'deer', swim: false,
     slots: [[22,67,.72],[54,66,.7],[80,68,.72],[38,74,.86],[70,74,.86],[18,82,1],[50,81,1],[82,83,1],[30,89,1.15],[68,89,1.15]],
     animals: [
-      ['rabbit','🐇','兔子',1,'',0.6],['squirrel','🐿️','松鼠',1,'',0.6],['hedgehog','🦔','刺蝟',1,'',0.6],['chick','🐥','小雞',1,'',0.58],
-      ['fox','🦊','狐狸',2,'',0.78],['owl','🦉','貓頭鷹',2,'',0.62],['deer','🦌','鹿',2,'',1.25],['badger','🦡','獾',2,'',0.72],
-      ['beaver','🦫','河狸',3,'',0.72],['bear','🐻','熊',3,'',1.4],['wolf','🐺','狼',3,'',1.0]
+      ['rabbit','兔子',1,'',.62],['squirrel','松鼠',1,'',.6],['hedgehog','刺蝟',1,'',.6],['snail','蝸牛',1,'',.5],['duck','野鴨',1,'',.7],
+      ['owl','貓頭鷹',2,'',.65],['badger','獾',2,'',.75],['skunk','臭鼬',2,'',.68],
+      ['deer','鹿',3,'',1.3],['beaver','河狸',3,'',.75],['otter','水獺',3,'',.75]
     ]
   }
 };
+// [id, 名字, 稀有度(1 常見/2 少見/3 稀有), 's'=只在海底沙地, 相對大小]
+// 圖案：Noto Emoji（Google，Apache 2.0 授權）轉成的圖片，只選有完整身體的動物
+const DIM = {"elephant":[122,111],"giraffe":[91,121],"rhino":[120,93],"hippo":[121,84],"buffalo":[120,99],"leopard":[126,97],"flamingo":[83,119],"monkey":[119,120],"crocodile":[104,120],"eagle":[115,122],"gorilla":[108,121],"tropical":[119,102],"fish":[119,81],"puffer":[121,105],"crab":[128,91],"jellyfish":[106,122],"octopus":[119,108],"squid":[119,118],"lobster":[89,120],"turtle":[120,95],"dolphin":[111,119],"shark":[119,118],"whale":[118,105],"rabbit":[98,121],"squirrel":[120,102],"hedgehog":[120,88],"snail":[121,115],"duck":[109,122],"owl":[86,118],"badger":[128,65],"skunk":[109,120],"deer":[76,120],"beaver":[123,122],"otter":[121,91]}; // 每張圖的寬高（以 136 為一個字的大小）
+const IMG = window.SHYZOO_IMG || {};
+const imgSrc = id => IMG[id] || `img/${id}.webp`;
+function animalImg(id, cls) {
+  const im = document.createElement('img');
+  im.src = imgSrc(id); im.alt = ''; im.draggable = false; if (cls) im.className = cls;
+  const [w, h] = DIM[id] || [120, 120];
+  im.style.width = (w / 136).toFixed(3) + 'em';
+  im.style.height = (h / 136).toFixed(3) + 'em';
+  return im;
+}
 const WEIGHT = {1: 6, 2: 3, 3: 1};
 const PACE = {relaxed: 60, normal: 30, lively: 15};
 const STARS = {1: '★', 2: '★★', 3: '★★★'};
@@ -94,7 +107,7 @@ const saveS = () => store.set('settings', S);
 let coll = store.get('coll', {});
 if (typeof coll !== 'object' || !coll) coll = {};
 const saveColl = () => store.set('coll', coll);
-const seenCount = id => Object.keys(coll[id] || {}).length;
+const seenCount = id => SCENES[id].animals.filter(x => (coll[id] || {})[x[0]]).length;
 
 /* ---------------- 畫面切換 ---------------- */
 function show(id) {
@@ -109,7 +122,7 @@ function renderHome() {
     const b = document.createElement('button');
     b.className = 'scene-card';
     b.setAttribute('aria-pressed', String(S.scene === id));
-    const e = document.createElement('span'); e.className = 'e'; e.textContent = sc.icon;
+    const e = document.createElement('span'); e.className = 'e'; e.append(animalImg(sc.icon));
     const n = document.createElement('b'); n.textContent = sc.name;
     const c = document.createElement('small'); c.textContent = `${seenCount(id)} / ${sc.animals.length}`;
     b.append(e, n, c);
@@ -277,14 +290,14 @@ function updateGoalLines() {
 }
 
 /* ---------------- 動物 ---------------- */
-const isSand = a => a[4] === 's';
+const isSand = a => a[3] === 's';
 function pickAnimal(sc) {
   const here = new Set(onStage.map(a => a.id));
   let pool = sc.animals.filter(a => !here.has(a[0]));
   if (!pool.length) pool = sc.animals;
-  const total = pool.reduce((t, a) => t + WEIGHT[a[3]], 0);
+  const total = pool.reduce((t, a) => t + WEIGHT[a[2]], 0);
   let r = Math.random() * total;
-  for (const a of pool) { r -= WEIGHT[a[3]]; if (r <= 0) return a; }
+  for (const a of pool) { r -= WEIGHT[a[2]]; if (r <= 0) return a; }
   return pool[pool.length - 1];
 }
 
@@ -321,18 +334,18 @@ function spawn() {
   cand.sort((i, j) => minDist(sc.slots[j][0], sc.slots[j][1]) - minDist(sc.slots[i][0], sc.slots[i][1]));
   const slot = cand[Math.random() < .7 ? 0 : Math.floor(Math.random() * cand.length)];
   const [sx, y, slotSz] = sc.slots[slot];
-  const sz = slotSz * a[5];                 // 遠近 × 動物本身的大小
-  const half = sz * 7.5;                    // 動物寬度的一半（％）
+  const sz = slotSz * a[4];                 // 遠近 × 動物本身的大小
+  const half = sz * 8.5;                    // 動物寬度的一半（％）
   const x = clamp(sx, edge + 4 + half, 96 - edge - half); // 大動物不要被畫面邊緣切掉
 
   const el = document.createElement('div');
   el.className = 'animal' + (sc.swim && !sand ? ' swim' : '');
-  el.style.fontSize = `calc(var(--u) * ${(sz * 15).toFixed(1)})`;
+  el.style.fontSize = `calc(var(--u) * ${(sz * 19).toFixed(1)})`;
   const dir = document.createElement('div'); dir.className = 'dir';
-  const body = document.createElement('span'); body.className = 'body'; body.textContent = a[1];
+  const body = document.createElement('span'); body.className = 'body'; body.append(animalImg(a[0]));
   body.style.animationDelay = `0s, ${(.9 + Math.random()).toFixed(2)}s`;
   dir.append(body);
-  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = a[2];
+  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = a[1];
   el.append(dir, tag);
   const rec = {el, dir, body, slot, id: a[0], x, y, sz, half, sand, swim: sc.swim && !sand, busy: false, right: false};
   place(rec, x, y, 0);
@@ -346,8 +359,8 @@ function spawn() {
   const isNew = !book[a[0]];
   book[a[0]] = (book[a[0]] || 0) + 1;
   saveColl();
-  if (isNew) toast(`新朋友！${a[2]} ${a[3] === 3 ? '（稀有！）' : ''}`);
-  else if (a[3] === 3) toast(`哇，是稀有的${a[2]}！`);
+  if (isNew) toast(`新朋友！${a[1]} ${a[2] === 3 ? '（稀有！）' : ''}`);
+  else if (a[2] === 3) toast(`哇，是稀有的${a[1]}！`);
 }
 
 // 隨機挑一隻動物：走幾步、游一段，或只是轉頭看看
@@ -491,7 +504,7 @@ function renderBook() {
   const tabs = $('#bookTabs'); tabs.textContent = '';
   for (const [id, sc] of Object.entries(SCENES)) {
     const b = document.createElement('button');
-    b.textContent = `${sc.icon} ${sc.name}`;
+    b.textContent = sc.name;
     b.setAttribute('aria-pressed', String(id === bookScene));
     b.onclick = () => { bookScene = id; renderBook(); };
     tabs.append(b);
@@ -499,10 +512,10 @@ function renderBook() {
   const sc = SCENES[bookScene], book = coll[bookScene] || {};
   $('#bookSum').textContent = `找到 ${seenCount(bookScene)} / ${sc.animals.length} 種。★ 越多越難遇到。`;
   const g = $('#bookGrid'); g.textContent = '';
-  for (const [id, e, name, r] of sc.animals) {
+  for (const [id, name, r] of sc.animals) {
     const seen = !!book[id];
     const c = document.createElement('div'); c.className = 'cell' + (seen ? '' : ' unseen');
-    const ee = document.createElement('div'); ee.className = 'e'; ee.textContent = e;
+    const ee = document.createElement('div'); ee.className = 'e'; ee.append(animalImg(id));
     const nb = document.createElement('b'); nb.textContent = seen ? name : '？？？';
     const st = document.createElement('div'); st.className = 'stars'; st.textContent = STARS[r]; st.title = RLABEL[r];
     const sm = document.createElement('small'); sm.textContent = seen ? `見過 ${book[id]} 次` : '還沒遇到';
