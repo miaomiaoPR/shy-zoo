@@ -11,7 +11,7 @@ let simLevel = 20, simHold = false;
 const SCENES = {
   savanna: {
     name: '草原', icon: '🦒', swim: false,
-    slots: [[18,60,.7],[50,58,.65],[82,61,.7],[32,68,.85],[68,67,.85],[12,77,1],[46,76,1],[84,77,1],[28,88,1.2],[68,88,1.2]],
+    slots: [[22,66,.72],[50,65,.7],[78,67,.72],[34,73,.86],[66,73,.86],[18,81,1],[50,81,1],[82,82,1],[30,89,1.15],[68,89,1.15]],
     animals: [
       ['zebra','🦓','斑馬',1],['giraffe','🦒','長頸鹿',1],['buffalo','🐃','水牛',1],['boar','🐗','疣豬',1],
       ['flamingo','🦩','紅鶴',2],['hippo','🦛','河馬',2],['rhino','🦏','犀牛',2],['baboon','🐒','狒狒',2],
@@ -20,16 +20,16 @@ const SCENES = {
   },
   ocean: {
     name: '海底', icon: '🐠', swim: true,
-    slots: [[25,28,.8],[72,24,.8],[50,38,.9],[16,46,.9],[80,47,.9],[38,56,1],[66,60,1],[18,72,1.1],[50,78,1.1],[82,80,1.1]],
+    slots: [[28,34,.8],[72,32,.8],[50,44,.9],[20,54,.9],[80,55,.9],[38,66,1],[66,70,1],[22,90,.95,'s'],[52,91,1,'s'],[80,90,.95,'s']],
     animals: [
-      ['tropical','🐠','熱帶魚',1],['fish','🐟','小魚',1],['crab','🦀','螃蟹',1],['puffer','🐡','河豚',1],
-      ['octopus','🐙','章魚',2],['squid','🦑','魷魚',2],['turtle','🐢','海龜',2],['lobster','🦞','龍蝦',2],
+      ['tropical','🐠','熱帶魚',1],['fish','🐟','小魚',1],['crab','🦀','螃蟹',1,'s'],['puffer','🐡','河豚',1],
+      ['octopus','🐙','章魚',2],['squid','🦑','魷魚',2],['turtle','🐢','海龜',2],['lobster','🦞','龍蝦',2,'s'],
       ['dolphin','🐬','海豚',3],['shark','🦈','鯊魚',3],['whale','🐋','鯨魚',3]
     ]
   },
   forest: {
     name: '森林', icon: '🦊', swim: false,
-    slots: [[22,62,.7],[58,60,.65],[86,63,.7],[38,69,.85],[74,70,.85],[12,78,1],[50,78,1],[86,80,1],[30,89,1.2],[70,89,1.2]],
+    slots: [[22,67,.72],[54,66,.7],[80,68,.72],[38,74,.86],[70,74,.86],[18,82,1],[50,81,1],[82,83,1],[30,89,1.15],[68,89,1.15]],
     animals: [
       ['rabbit','🐇','兔子',1],['squirrel','🐿️','松鼠',1],['hedgehog','🦔','刺蝟',1],['chick','🐥','小雞',1],
       ['fox','🦊','狐狸',2],['owl','🦉','貓頭鷹',2],['deer','🦌','鹿',2],['badger','🦡','獾',2],
@@ -158,11 +158,23 @@ async function lockScreen() {
 }
 function unlockScreen() { if (wakeLock) wakeLock.release().catch(() => {}); wakeLock = null; }
 
+/* ---------------- 讓動物和背景用同一套座標 ---------------- */
+// 背景圖是 400×800（1:2），像「填滿」一樣貼齊畫面底部；動物放在同樣大小的 world 裡，就不會飄到地平線上面
+function fitWorld() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const w = Math.max(W, H / 2), world = $('#world');
+  world.style.width = w + 'px';
+  world.style.height = (w * 2) + 'px';
+  world.style.setProperty('--u', (w / 100) + 'px');
+}
+window.addEventListener('resize', fitWorld);
+
 /* ---------------- 遊戲狀態 ---------------- */
 let running = false, timer = 0, last = 0;
 let level = 0, loudScore = 0, isLoud = false;
 let calm = 0, nextIn = 10, fleeT = 0, today = 0;
-let onStage = []; // {el, slot, id}
+let onStage = []; // {el, dir, body, slot, id, x, y, busy}
+let wanderT = 0;
 let calibrating = null;
 
 function nextInterval() { return PACE[S.pace] * rand(.7, 1.3); }
@@ -186,8 +198,9 @@ async function startGame() {
     const z = rand(6, 16); s.style.width = s.style.height = z + 'px';
     bub.append(s);
   }
+  fitWorld();
   $('#animals').textContent = '';
-  onStage = []; today = 0; $('#todayN').textContent = '0';
+  onStage = []; wanderT = 0; today = 0; $('#todayN').textContent = '0';
   level = 0; loudScore = 0; calm = 0; fleeT = 0; nextIn = rand(8, 14);
   setLoud(false);
   $('#stage').classList.remove('nervous');
@@ -235,6 +248,8 @@ function tick() {
   if (!isLoud) {
     calm += dt;
     if (calm >= nextIn) { calm = 0; nextIn = nextInterval(); spawn(); }
+    wanderT -= dt;
+    if (wanderT <= 0 && loudScore < .35) { wanderT = rand(1.2, 3); wander(); }
   } else if (S.mode === 'run') {
     fleeT += dt;
     if (fleeT >= 3) { fleeT = 0; fleeOne(); }
@@ -260,6 +275,7 @@ function updateGoalLines() {
 }
 
 /* ---------------- 動物 ---------------- */
+const isSand = a => a[4] === 's';
 function pickAnimal(sc) {
   const here = new Set(onStage.map(a => a.id));
   let pool = sc.animals.filter(a => !here.has(a[0]));
@@ -270,32 +286,55 @@ function pickAnimal(sc) {
   return pool[pool.length - 1];
 }
 
+// 動物的「方向」：表情符號的動物大多臉朝左，往右走時就把牠翻過來
+function face(a, right) { a.dir.style.transform = right ? 'scaleX(-1)' : ''; a.right = right; }
+function place(a, x, y, secs) {
+  a.el.style.transition = secs ? `left ${secs}s linear, top ${secs}s ease-in-out` : 'none';
+  a.el.style.left = x + '%';
+  a.el.style.top = y + '%';
+  a.el.style.zIndex = String(Math.round(y * 10));
+  a.x = x; a.y = y;
+}
+function minDist(x, y, skip) {
+  let d = 999;
+  for (const o of onStage) if (o !== skip) d = Math.min(d, Math.hypot(o.x - x, (o.y - y) * 1.6));
+  return d;
+}
+
 function spawn() {
   const sc = SCENES[S.scene];
-  let free = sc.slots.map((s, i) => i).filter(i => !onStage.some(a => a.slot === i));
-  if (!free.length) { // 滿了：最早來的那隻開心地離開，讓位給新朋友
-    const old = onStage.shift();
+  const a = pickAnimal(sc);
+  const sand = sc.swim && isSand(a);
+  const ok = s => !sc.swim || (s[3] === 's') === sand;
+  let cand = sc.slots.map((s, i) => i).filter(i => ok(sc.slots[i]) && !onStage.some(o => o.slot === i));
+  if (!cand.length) { // 滿了：同一區最早來的那隻開心地離開，讓位給新朋友
+    const old = onStage.find(o => ok(sc.slots[o.slot]));
+    if (!old) return;
+    onStage.splice(onStage.indexOf(old), 1);
     old.el.classList.add('leave');
     setTimeout(() => old.el.remove(), 1300);
-    free = [old.slot];
+    cand = [old.slot];
   }
-  const slot = free[Math.floor(Math.random() * free.length)];
+  // 選離其他動物最遠的位置，避免疊在一起
+  cand.sort((i, j) => minDist(sc.slots[j][0], sc.slots[j][1]) - minDist(sc.slots[i][0], sc.slots[i][1]));
+  const slot = cand[Math.random() < .7 ? 0 : Math.floor(Math.random() * cand.length)];
   const [x, y, sz] = sc.slots[slot];
-  const a = pickAnimal(sc);
 
   const el = document.createElement('div');
-  el.className = 'animal' + (sc.swim ? ' swim' : '');
-  el.style.left = x + '%';
-  el.style.top = y + '%';
-  el.style.fontSize = `calc(${(sz * 15).toFixed(1)}vmin)`;
-  el.style.zIndex = String(Math.round(y));
+  el.className = 'animal' + (sc.swim && !sand ? ' swim' : '');
+  el.style.fontSize = `calc(var(--u) * ${(sz * 15).toFixed(1)})`;
+  const dir = document.createElement('div'); dir.className = 'dir';
   const body = document.createElement('span'); body.className = 'body'; body.textContent = a[1];
-  if (Math.random() < .4 && !sc.swim) body.style.scale = '-1 1';
+  body.style.animationDelay = `0s, ${(.9 + Math.random()).toFixed(2)}s`;
+  dir.append(body);
   const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = a[2];
-  el.append(body, tag);
+  el.append(dir, tag);
+  const rec = {el, dir, body, slot, id: a[0], x, y, sz, sand, swim: sc.swim && !sand, busy: false, right: false};
+  place(rec, x, y, 0);
+  face(rec, Math.random() < .4);
   $('#animals').append(el);
   setTimeout(() => tag.remove(), 3500);
-  onStage.push({el, slot, id: a[0]});
+  onStage.push(rec);
 
   today++; $('#todayN').textContent = String(today);
   const book = coll[S.scene] || (coll[S.scene] = {});
@@ -306,10 +345,39 @@ function spawn() {
   else if (a[3] === 3) toast(`哇，是稀有的${a[2]}！`);
 }
 
+// 隨機挑一隻動物：走幾步、游一段，或只是轉頭看看
+function wander() {
+  const idle = onStage.filter(o => !o.busy);
+  if (!idle.length) return;
+  const a = idle[Math.floor(Math.random() * idle.length)];
+  if (Math.random() < .25) { face(a, !a.right); return; } // 轉頭看看
+  let tx = 0, ty = a.y, tries = 0;
+  do {
+    const step = rand(6, 16) * (Math.random() < .5 ? -1 : 1);
+    tx = clamp(a.x + step, 15, 85);
+    if (a.swim) ty = clamp(a.y + rand(-7, 7), 32, 76);
+    tries++;
+  } while (minDist(tx, ty, a) < 11 && tries < 6);
+  if (minDist(tx, ty, a) < 11 || Math.abs(tx - a.x) < 3) return;
+  const secs = Math.abs(tx - a.x) / (a.swim ? 4 : 5) / Math.max(.7, a.sz);
+  face(a, tx > a.x);
+  a.busy = true;
+  a.el.classList.add(a.swim ? 'gliding' : 'walking');
+  place(a, tx, ty, secs);
+  setTimeout(() => {
+    a.busy = false;
+    a.el.classList.remove('walking', 'gliding');
+  }, secs * 1000);
+}
+
 function fleeOne() {
   if (!onStage.length) return;
   const i = Math.floor(Math.random() * onStage.length);
   const [a] = onStage.splice(i, 1);
+  const right = a.x > 50; // 往比較近的那一邊逃跑
+  face(a, right);
+  a.el.classList.remove('walking', 'gliding');
+  place(a, a.x, a.y, 0);
   a.el.classList.add('flee');
   setTimeout(() => a.el.remove(), 1150);
 }
